@@ -311,14 +311,29 @@ export const deleteJobDel = async (req: AccountRequest, res: Response) => {
 
 export const list = async (req: AccountRequest, res: Response) => {
   try {
+    const find = {};
+    // phân trang
     let limitItem = 20;
     if(req.query.limitItems && parseInt(`${req.query.limitItems}`) > 0) {
       limitItem = parseInt(`${req.query.limitItems}`);
     }
+    let page = 1;
+    if(req.query.page && parseInt(`${req.query.page}`) > 0) {
+      page = parseInt(`${req.query.page}`);
+    }
+    const skip = (page - 1) * limitItem;
+    const totalRecord = await AccountCompany.countDocuments(find);
+    const totalPage = Math.ceil(totalRecord / limitItem);
+    const pagination = {
+      totalPage: totalPage,
+      totalRecord: totalRecord
+    }
+    // hết phân trang
 
     const companyList = await AccountCompany
     .find({})
     .limit(limitItem)
+    .skip(skip)
     .sort({
       createdAt: "desc"
     });
@@ -345,7 +360,8 @@ export const list = async (req: AccountRequest, res: Response) => {
     res.json({
       code: "success",
       message: "Lấy dữ liệu thành công",
-      companyList: dataFinal
+      companyList: dataFinal,
+      pagination: pagination
     });
   } catch (error) {
     console.log(error);
