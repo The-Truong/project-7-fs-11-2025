@@ -371,3 +371,76 @@ export const list = async (req: AccountRequest, res: Response) => {
     });
   }
 }
+
+export const detail = async (req: AccountRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const record = await AccountCompany.findOne({
+      _id: id
+    });
+
+    if(!record) {
+      res.json({
+        code: "error",
+        message: "Không tìm thấy công ty!"
+      });
+      return;
+    }
+ 
+    // lấy ra chi tiết công ty
+    const companyDetail = {
+      logo: record.logo,
+      companyName: record.companyName,
+      address: record.address,
+      companyModel: record.companyModel,
+      companyEmployees: record.companyEmployees,
+      workingTime: record.workingTime,
+      workOverTime: record.workOverTime,
+      description: record.description
+    };
+
+    // lấy tất cả việc làm công ty
+    const jobs = await Job
+      .find({
+        companyId: id
+      })
+      .sort({
+        createdAt: "desc"
+      })
+    const city = await City.findById(record?.city);
+    
+    const dataFinal = [];
+
+    for (const item of jobs) {
+        const itemFinal = {
+          id: item.id,
+          companyLogo: record?.logo,
+          title: item.title,
+          companyName: record?.companyName,
+          salaryMin: item.salaryMin,
+          salaryMax: item.salaryMax,
+          position: item.position,
+          workingForm: item.workingForm,
+          cityName: city?.name,
+          technologies: item.technologys,
+        };
+        dataFinal.push(itemFinal);
+    }
+  
+
+    res.json({
+      code: "success",
+      message: "Thành công",
+      companyDetail: companyDetail,
+      jobs: dataFinal
+    });
+
+  } catch (error) {
+    console.log(error);
+    res.json({
+      code: "error",
+      message: "Không tìm thấy công ty!"
+    });
+  }
+}
