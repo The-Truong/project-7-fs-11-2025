@@ -519,3 +519,50 @@ export const cvList = async (req: AccountRequest, res: Response) => {
     })
   }
 }
+
+export const cvDetail = async (req: AccountRequest, res: Response) => {
+  try {
+    const companyId = req.account.id;
+    const cvId = req.params.id;
+
+    const cvInfo = await CV.findOne({
+      _id: cvId
+    })
+
+    if(!cvInfo) {
+      res.json({
+        code: "error",
+        message: "Không tìm thấy CV!",
+      });
+      return;
+    }
+    
+    const jobDetail = await Job.findOne({
+      _id: cvInfo.jobId,
+      companyId: companyId
+    });
+
+    if(!jobDetail){
+      res.json({
+        code: "error",
+        message: "Bạn không có quyền truy cập CV này!",
+      });
+      return;
+    }
+
+    res.json({
+      code: "success",
+      message: "Thành công",
+      jobDetail: jobDetail,
+      cvDetail: cvInfo
+    });
+    return;
+    
+  } catch (error) {
+    console.log(error)
+    res.json({
+      code: "error",
+      message: "Không lấy được dữ liệu!",
+    })
+  }
+}

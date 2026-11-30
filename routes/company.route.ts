@@ -55,4 +55,8 @@ router.get('/cv/list',
     verifyTokenCompany,
     companyController.cvList);
 
+router.get('/cv/detail/:id',
+    verifyTokenCompany,
+    companyController.cvDetail);
+
 export default router;
