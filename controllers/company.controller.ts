@@ -5,6 +5,8 @@ import jwt from "jsonwebtoken";
 import { AccountRequest } from "../interfaces/request.interface";
 import Job from "../models/job.model";
 import City from "../models/city.model";
+import CV from "../models/cv.model";
+import moment from "moment";
 
 export const registerPost = async (req: Request, res: Response) => {
   try {
@@ -442,5 +444,78 @@ export const detail = async (req: AccountRequest, res: Response) => {
       code: "error",
       message: "Không tìm thấy công ty!"
     });
+  }
+}
+
+export const cvList = async (req: AccountRequest, res: Response) => {
+  try {
+    const id = req.account.id;
+
+    // danh sách id công việc của công ty
+    const jobList = await Job.find({
+      companyId: id
+    });
+
+    const idJobList = jobList.map(item => item.id);
+
+    const find = {
+      jobId: {$in: idJobList}
+    }
+    // phân trang
+    const limitItem = 20;
+    let page = 1;
+    if(req.query.page && parseInt(`${req.query.page}`) > 0) {
+      page = parseInt(`${req.query.page}`);
+    }
+    const skip = (page - 1) * limitItem;
+    const totalRecord = await CV.countDocuments(find);
+    const totalPage = Math.ceil(totalRecord / limitItem);
+    const pagination = {
+      totalPage: totalPage,
+      totalRecord: totalRecord
+    }
+    // hết phân trang
+    const cvs = await CV
+    .find(find)
+    .limit(limitItem)
+    .skip(skip)
+    .sort({
+      createdAt: "desc"
+    });
+    
+    const dataFinal = [];
+
+    for (const item of cvs) {
+      const jobInfo = jobList.find((i: any) => i.id === item.jobId);
+      
+      dataFinal.push({
+        id: item.id,
+        title: jobInfo?.title,
+        fullName: item.fullName,
+        email: item.email,
+        phone: item.phone,
+        salaryMin: jobInfo?.salaryMin,
+        salaryMax: jobInfo?.salaryMax,
+        position: jobInfo?.position,
+        workingForm: jobInfo?.workingForm,
+        viewed: item.viewed,
+        status: item.status,
+        createdAt: moment(item.createdAt).format("HH:mm:ss - DD/MM/YYYY")
+      })
+      
+    }
+
+    res.json({
+      code: "success",
+      message: "Lấy dữ liệu thành công",
+      cvs: dataFinal,
+      pagination: pagination
+    })
+  } catch (error) {
+    console.log(error)
+    res.json({
+      code: "error",
+      message: "Không lấy được dữ liệu!",
+    })
   }
 }
