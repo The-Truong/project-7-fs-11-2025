@@ -549,6 +549,14 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
       });
       return;
     }
+    if(!cvInfo.viewed){
+      await CV.updateOne({
+        _id: cvId
+      }, {
+        viewed: true
+      });
+    }
+    
 
     res.json({
       code: "success",
