@@ -23,4 +23,16 @@ router.patch('/profile',
     userValidate.profilePath,
     userController.profilePatch);
 
+router.get('/cv/list',
+    verifyTokenUser,
+    userController.cvList);
+
+router.delete('/cv/delete/:id',
+    verifyTokenUser,
+    userController.deleteCvDel);
+
+router.get('/cv/detail/:id',
+    verifyTokenUser,
+    userController.cvDetail);
+
 export default router;

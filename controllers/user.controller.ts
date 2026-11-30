@@ -3,6 +3,10 @@ import AccountUser from "../models/account-user.model";
 import bcrypt from "bcryptjs";
 import jwt from 'jsonwebtoken';
 import { AccountRequest } from "../interfaces/request.interface";
+import CV from "../models/cv.model";
+import Job from "../models/job.model";
+import AccountCompany from "../models/account-company.model";
+import moment from "moment";
 
 export const registerPost = async (req: Request, res: Response) => {
   try {
@@ -112,6 +116,157 @@ export const profilePatch = async (req: AccountRequest, res: Response) => {
     res.json({
       code: "error",
       message: "Dữ liệu không hợp lệ!",
+    })
+  }
+}
+
+export const cvList = async (req: AccountRequest, res: Response) => {
+  try {
+    const email = req.account.email;
+    
+    const find = {
+      email: email
+    }
+    // phân trang
+    const limitItem = 20;
+    let page = 1;
+    if(req.query.page && parseInt(`${req.query.page}`) > 0) {
+      page = parseInt(`${req.query.page}`);
+    }
+    const skip = (page - 1) * limitItem;
+    const totalRecord = await CV.countDocuments(find);
+    const totalPage = Math.ceil(totalRecord / limitItem);
+    const pagination = {
+      totalPage: totalPage,
+      totalRecord: totalRecord
+    }
+    // hết phân trang
+    const cvs = await CV
+    .find(find)
+    .limit(limitItem)
+    .skip(skip)
+    .sort({
+      createdAt: "desc"
+    });
+    
+    const dataFinal = [];
+
+    for (const item of cvs) {
+      const jobInfo = await Job.findOne({
+        _id: item.jobId
+      })
+
+      const companyInfo = await AccountCompany.findOne({
+        _id: jobInfo?.companyId
+      })
+
+      dataFinal.push({
+        id: item.id,
+        jobTitle: jobInfo?.title,
+        companyName: companyInfo?.companyName,
+        salaryMin: jobInfo?.salaryMin,
+        salaryMax: jobInfo?.salaryMax,
+        position: jobInfo?.position,
+        workingForm: jobInfo?.workingForm,
+        status: item.status,
+        createdAt: moment(item.createdAt).format("HH:mm:ss - DD/MM/YYYY")
+      })
+      
+    }
+
+    res.json({
+      code: "success",
+      message: "Lấy dữ liệu thành công",
+      cvs: dataFinal,
+      pagination: pagination
+    })
+  } catch (error) {
+    console.log(error)
+    res.json({
+      code: "error",
+      message: "Không lấy được dữ liệu!",
+    })
+  }
+}
+
+export const deleteCvDel = async (req: AccountRequest, res: Response) => {
+  try {
+    const email = req.account.email;
+    const cvId = req.params.id;
+    
+    const cvInfo = await CV.findOne({
+      _id: cvId,
+      email: email
+    })
+
+    if(!cvInfo) {
+      res.json({
+        code: "error",
+        message: "Không tìm thấy CV!",
+      });
+      return;
+    }
+    
+    await CV.deleteOne({
+      _id: cvId
+    });
+
+    res.json({
+      code: "success",
+      message: "Đã xóa"
+    })
+  } catch (error) {
+    console.log(error)
+    res.json({
+      code: "error",
+      message: "Dữ liệu không hợp lệ!",
+    })
+  }
+}
+
+export const cvDetail = async (req: AccountRequest, res: Response) => {
+  try {
+    const email = req.account.email;
+    const cvId = req.params.id;
+    
+    const cvInfo = await CV.findOne({
+      _id: cvId,
+      email: email
+    })
+
+    if(!cvInfo) {
+      res.json({
+        code: "error",
+        message: "Không tìm thấy CV!",
+      });
+      return;
+    }
+    
+    const jobDetail = await Job.findOne({
+      _id: cvInfo.jobId
+    });
+
+    if(!jobDetail){
+      res.json({
+        code: "error",
+        message: "Bạn không có quyền truy cập CV này!",
+      });
+      return;
+    }
+
+    res.json({
+      code: "success",
+      message: "Thành công",
+      jobDetail: jobDetail,
+      cvDetail: cvInfo
+    });
+    return;
+    
+  } catch (error) {
+    console.log(error)
+    res.json({
+      code: "error",
+      message: "Không lấy được dữ liệu!",
     })
   }
 }
