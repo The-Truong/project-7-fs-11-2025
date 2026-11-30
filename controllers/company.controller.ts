@@ -613,3 +613,52 @@ export const deleteCvDel = async (req: AccountRequest, res: Response) => {
     })
   }
 }
+
+export const changeStatusPatch = async (req: AccountRequest, res: Response) => {
+  try {
+    const companyId = req.account.id;
+    const cvId = req.params.id;
+    const status = req.body.status;
+    const cvInfo = await CV.findOne({
+      _id: cvId
+    })
+
+    if(!cvInfo) {
+      res.json({
+        code: "error",
+        message: "Không tìm thấy CV!",
+      });
+      return;
+    }
+    
+    const jobDetail = await Job.findOne({
+      _id: cvInfo.jobId,
+      companyId: companyId
+    });
+
+    if(!jobDetail){
+      res.json({
+        code: "error",
+        message: "Bạn không có quyền truy cập CV này!",
+      });
+      return;
+    }
+    
+    await CV.updateOne({
+      _id: cvId
+    }, {
+      status: status
+    });
+
+    res.json({
+      code: "success",
+      message: status == "approved" ? "Đã duyệt" : "Đã từ chối"
+    })
+  } catch (error) {
+    console.log(error)
+    res.json({
+      code: "error",
+      message: "Dữ liệu không hợp lệ!",
+    })
+  }
+}

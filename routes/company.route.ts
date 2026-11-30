@@ -63,4 +63,8 @@ router.delete('/cv/delete/:id',
     verifyTokenCompany,
     companyController.deleteCvDel);
 
+router.patch('/cv/change-status/:id',
+    verifyTokenCompany,
+    companyController.changeStatusPatch);
+
 export default router;
