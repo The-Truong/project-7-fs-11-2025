@@ -59,4 +59,8 @@ router.get('/cv/detail/:id',
     verifyTokenCompany,
     companyController.cvDetail);
 
+router.delete('/cv/delete/:id',
+    verifyTokenCompany,
+    companyController.deleteCvDel);
+
 export default router;
